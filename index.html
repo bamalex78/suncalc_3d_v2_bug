@@ -1,0 +1,169 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+	<title>ЖК Философия</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+	<meta name="apple-mobile-web-app-capable" content="yes" />
+	<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+	<meta name="mobile-web-app-capable" content="yes" />
+	<meta http-equiv="Content-Type" content="text/html;charset=utf-8" />
+	<meta http-equiv="x-ua-compatible" content="IE=edge" />
+
+    <style>
+		html { height:100%; }
+		body { height:100%; overflow:hidden; margin:0; padding:0; font-family:Arial, Helvetica, sans-serif; font-size:16px; color:#FFFFFF; background-color:#000000; }
+		 @font-face {
+		    font-family: roboto;
+		    src: url(skin/roboto.ttf);
+		   }
+
+	</style>
+		
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400&display=swap" rel="stylesheet">
+	
+	<link rel="stylesheet" type="text/css" href="./css/menu.css">
+	<link rel="stylesheet" type="text/css" href="./css/h_menu.css">
+	<link rel="stylesheet" type="text/css" href="./css/h_menu_range.css">
+	
+	<script src="./js/jquery/jquery-3.6.0.min.js"></script>
+	
+
+</head>
+<body >
+
+<script src="tour.js"></script>
+
+<script src="./js/menu.js"></script> <!-- Правое меню -->
+<script src="./js/iscroll.js"></script>
+<script src="./js/suncalc.config.js"></script><!-- конфиг 3d-калькулятора -->	
+<script src="./js/h_menu.js"></script> <!-- нижнее меню -->
+<script src="./js/audio.js"></script> <!-- звуки интерфейса -->
+	
+<link rel="stylesheet" type="text/css" href="./css/style.css">
+
+<div id="pano" style="width:100%;height:101%;">
+	<noscript><table style="width:100%;height:100%;"><tr style="vertical-align:middle;"><td><div style="text-align:center;">ERROR:<br/><br/>Javascript not activated<br/><br/></div></td></tr></table></noscript>
+
+			<script>
+				embedpano({
+					xml: "tour.xml",
+					target: "pano",
+					html5: "only",
+					webglsettings: { 
+						depth:true,
+						webgl2: true
+					},
+					mobilescale: 1.0,
+					passQueryParameters: "startscene,startlookat,mousewheel_disable",
+					onready: (krpano) => {
+						window.krpano = krpano;
+						setupMenuEvents();
+						h_setupMenuEvents();
+					}
+				});
+			</script>
+	
+	<!-- Правое меню -->	
+	<div id="menu" class="invisible">
+		<div class="menu__header">
+			<div class="menu__header__close" onclick="hidemenu()"></div>
+		</div>
+		<div class="menu__body"></div>
+	</div>
+
+	<div id="menu__buttons"></div>
+    
+	<!-- нижнее меню ----------------------->
+	<div id="h_menu" >
+		<div id="h_holder" title="Скрыть меню" ></div>
+	</div> 	
+	
+	<!-- подменю 3d_calc-->
+	<div id="h_submenu" >
+	  <div class="h_submenu__buttons_timedisplay" id="time-display"></div>
+	  <div class="h_submenu__buttons_time" id="timeline"></div>
+	  <div class="h_submenu__buttons left"  id="month_prev"></div>
+	  <div class="h_submenu__buttons month" >
+		<div  id="curr_month"></div>
+		<!-- выбор месяца -->
+		<div id="h_submenu_months_container">
+			<div  >
+				 <div class="h_submenu_month" num_month="1">Янв</div>
+				 <div class="h_submenu_month" num_month="2">Фев</div>
+				 <div class="h_submenu_month" num_month="3">Мар</div>
+				 <div class="h_submenu_month" num_month="4">Апр</div>
+				 <div class="h_submenu_month" num_month="5">Май</div>
+				 <div class="h_submenu_month" num_month="6">Июн</div>
+				 <div class="h_submenu_month" num_month="7">Июл</div>
+				 <div class="h_submenu_month" num_month="8">Авг</div>
+				 <div class="h_submenu_month" num_month="9">Сен</div>
+				 <div class="h_submenu_month" num_month="10">Окт</div>
+				 <div class="h_submenu_month" num_month="11">Ноя</div>
+				 <div class="h_submenu_month" num_month="12">Дек</div>
+			</div> 
+		</div> 			   
+	  </div>
+	  <div class="h_submenu__buttons right" id="month_next"></div>
+	  <div class="h_submenu__buttons close" id="h_submenu_btnclose"></div>
+	</div>
+	<!-- END подменю 3d_calc-->
+	<div id="h_submenu__holder_up" title="Показать меню"></div>
+	
+	<!-- end нижнее меню ------------------->
+
+    <!-- карта -->
+    <div id="map_new" >
+	  <div id="map_move_icon" title="Изменить размеры карты"></div> 
+	  <div id="map_line"></div>
+	  <div id="map_hide" title="Скрыть карту"></div>
+    </div> 
+	
+	
+
+	
+</div>
+
+
+<!-- map -->
+<script src="./js/config.js"></script>
+<script src="./js/ga4_events.js"></script>
+<script src="https://api-maps.yandex.ru/2.1/?apikey=dd7535d6-1980-45db-960d-8b70e29a47ff&lang=ru_RU" type="text/javascript"></script>
+<script src="./js/map_events.js"></script>
+<script src="./js/route.js"></script>
+<script src="./js/radar.js"></script>	
+
+
+
+
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript" >
+   (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+   m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+   (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+
+   ym(72951613, "init", {
+        clickmap:true,
+        trackLinks:true,
+        accurateTrackBounce:true,
+        webvisor:true
+   });
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/72951613" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+
+<!-- Google Analytics Философия -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-ZY6JLEKFYF"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-ZY6JLEKFYF');
+</script>
+<!-- End Google Analytics -->
+</body>
+
+</html>
+
