@@ -2,7 +2,7 @@ class ThreeScene {
     static RADIUS_SPHERE = 1000;
 
     constructor(scene, renderer, camera, stereocamera, pluginAPI) {
-       
+
         if (!pluginAPI || !pluginAPI.assignObjectProperties) {
             throw new Error("Invalid plugin API provided");
         }
@@ -117,7 +117,7 @@ class ThreeScene {
     }
 
     initMaterials() {
-     //материалы солнца
+        //материалы солнца
         this.sunriseMaterial = new THREE.MeshBasicMaterial({
             color: 0xffff4f,         // Тёплый жёлто-оранжевый
             transparent: true,       // Для плавных краёв
@@ -295,62 +295,63 @@ class ThreeScene {
     }
 
     initTime() {
-        this.date = window.initTime;
+        this.date = window.initUTCTime;
         this.late = window.late
         this.lon = window.lon
 
         //this.times = SunCalc.getTimes(this.date, this.late, this.lon); 
-		this.times =getLocalSunTimes(this.date, this.late, this.lon, AppConfig.location.timeZoneOffset);
-		
+        this.times = SunCalc.getTimes(this.date, this.late, this.lon)
+
     }
 
     initEvents() {
         window.addEventListener('timeChanged', (event) => {
 
-            const property = event.detail.property; 
+            const property = event.detail.property;
 
             if (property === 'minutes') {
-                this.changeSun(window.currentTimeData)
+                this.changeTime();
+                this.changeSun()
             }
 
         });
 
         window.addEventListener('dateChanged', (event) => {
             const property = event.detail.property
-                          
+
             this.changeDate()
         })
 
-    /*     document.getElementById('open-modal').addEventListener('click', () => {
-            this.toogleGrid()
-            this.toogleScene()
-        }); */
-		
+        /*     document.getElementById('open-modal').addEventListener('click', () => {
+                this.toogleGrid()
+                this.toogleScene()
+            }); */
+
         //наш обработчик на нажатие кнопки с калькулятором в нижнем меню
-		/* document.getElementById('id_h_menu_btnsuncalc').addEventListener('click', () => {
+        /* document.getElementById('id_h_menu_btnsuncalc').addEventListener('click', () => {
             //появление сетки
-			console.log('id_h_menu_btnsuncalc');
-			this.toogleGrid();
+            console.log('id_h_menu_btnsuncalc');
+            this.toogleGrid();
             this.toogleScene();
-			//анимация появления солнца
-			if (!isStarted) {
-				animate(); 
-				isStarted = 1;
-			}
+            //анимация появления солнца
+            if (!isStarted) {
+                animate(); 
+                isStarted = 1;
+            }
         }); */
-		//кнопка "Закрыть" подменю с калькулятором
-		document.getElementById('h_submenu_btnclose').addEventListener('click', () => {
+        //кнопка "Закрыть" подменю с калькулятором
+        document.getElementById('h_submenu_btnclose').addEventListener('click', () => {
             //скрытие сетки
-			this.toogleGrid();
+            this.toogleGrid();
             this.toogleScene();
-			
+
         });
     }
 
     changeTime() {
         this.date = window.currentDateData.currentDate()
         //this.times = SunCalc.getTimes(this.date, this.late, this.lon)
-		this.times =getLocalSunTimes(this.date, this.late, this.lon, AppConfig.location.timeZoneOffset);
+        this.times = SunCalc.getTimes(this.date, this.late, this.lon)
     }
 
     changeDate() {
@@ -365,14 +366,14 @@ class ThreeScene {
     }
 
     toogleScene() {
-		//traverse (функция threejs) - перебирает все дочерние объекты объекта scaene 
+        //traverse (функция threejs) - перебирает все дочерние объекты объекта scaene 
         this.scene.traverse((object) => {
             if (object.name === "grid") return;
 
             if (object.material) {
                 object.visible = !object.visible;
             }
-            
+
         })
 
         // this.grid.visible = !this.grid.visible;
@@ -380,7 +381,7 @@ class ThreeScene {
 
     toogleGrid() {
         if (this.currentTween) {
-            this.currentTween.stop(); 
+            this.currentTween.stop();
         }
 
         // Определяем целевое значение
@@ -470,11 +471,11 @@ class ThreeScene {
         this.sun = sun;
     }
 
-    changeSun(time) {
-        const date = new Date(this.date)
-        const currentTime = date.setHours(time.hours, time.minutes, 0, 0)
+    changeSun() {
+        // const date = new Date(this.date)
+        // const currentTime = date.setHours(time.hours, time.minutes, 0, 0)
 
-        const position = this.getCoordinates(currentTime)
+        const position = this.getCoordinates(this.date)
 
         // setTimeout(() => {
         this.sun.position.copy(position)
@@ -500,16 +501,20 @@ class ThreeScene {
     createMultipleSun() {
 
         const times = this.times;
-		
+
         const sunrise = times.sunrise;
         const sunset = times.sunset;
 
-        const interval = sunset.getHours() - sunrise.getHours();
-        const hours = Array.from({ length: interval }, (_, i) => sunrise.getHours() + i + 1)
+        let interval = sunset.getUTCHours() - sunrise.getUTCHours();
+        interval = interval < 0 ? interval + 24 : interval;
+
+        const hours = Array.from({ length: interval }, (_, i) => sunrise.getUTCHours() + i + 1)
+
+        console.log(hours)
 
         const sunPoints = hours.map(hour => {
             const time = new Date(sunrise)
-            time.setHours(hour, 0, 0, 0);
+            time.setUTCHours(hour, 0, 0, 0);
             return {
                 "time": time,
                 "position": this.getCoordinates(time)
@@ -543,12 +548,23 @@ class ThreeScene {
 
         sunPoints.forEach((point, index) => {
             var t = index / (sunPoints.length - 1); // Позиция вдоль трубы (0.0 - 1.0)
-            var hours = point.time.getHours();
-            var minutes = point.time.getMinutes();
 
-            //промежуточные положения солнца
+            let time = this.convertToLocalTime(point.time)
+
+            console.log(point.time)
+
+            var hours = time.getUTCHours();
+            var minutes = time.getMinutes();
+
+            if (hours == 13) console.log(point.time.getUTCHours(), point.time.getUTCMinutes())
+
             addCircle(point.position, point.time, index, 20, t, `${hours.toString().padStart(2, "0")}`);
         });
+    }
+
+    convertToLocalTime(date) {
+        const localTime = new Date(date.getTime() + window.timezoneOffset * 60 * 60 * 1000);
+        return localTime;
     }
 
     createSunsetAndSunrise() {
@@ -597,8 +613,10 @@ class ThreeScene {
 
         mainPoints.forEach((point, index) => {
 
-            const hours = point.time.getHours().toString().padStart(2, "0");   // "14"
-            const minutes = point.time.getMinutes().toString().padStart(2, "0"); // "43"
+            const localTime = this.convertToLocalTime(point.time)
+
+            const hours = localTime.getUTCHours().toString().padStart(2, "0");   // "14"
+            const minutes = localTime.getUTCMinutes().toString().padStart(2, "0"); // "43"
 
             // Собираем в нужный формат
             const labelTime = `${hours}:${minutes}`; // "14:43"
@@ -618,12 +636,12 @@ class ThreeScene {
     }
 
     createSunPath() {
-		//эклиптика
+        //эклиптика
         var date = this.date
         var lon = this.lon
 
         var times = this.times
-		
+
 
         var sunrise = times.sunrise;
         var sunset = times.sunset;
@@ -855,109 +873,109 @@ class ThreeScene {
         this.scene.add(group);
         this.texts.push(group);
     }
-	
-	
 
 
-	togglecalc(){
-	    //появление сетки	
-	    this.toogleGrid();
+
+
+    togglecalc() {
+        //появление сетки	
+        this.toogleGrid();
         this.toogleScene();
-		//анимация появления солнца
-		if (!isStarted) {
-			animate(); 
-			isStarted = 1;
-		}	
-		
-	}
-	showcalc(){
-	    //появление калькулятора	
-	    this.openGrid ();
+        //анимация появления солнца
+        if (!isStarted) {
+            animate();
+            isStarted = 1;
+        }
+
+    }
+    showcalc() {
+        //появление калькулятора	
+        this.openGrid();
         this.openScene();
-		//анимация появления солнца
-		if (!isStarted) {
-			animate(); 
-			isStarted = 1;
-		}	
-	}
-	
-	hidecalc(){
-	    //скрытие калькулятора	
-	    this.closeGrid ();
-        this.closeScene();	
-		
-	}	
-	
-	openGrid (){
-		   //показать сетку
-		   if (this.currentTween) {
-				this.currentTween.stop(); 
-			}
+        //анимация появления солнца
+        if (!isStarted) {
+            animate();
+            isStarted = 1;
+        }
+    }
 
-			// Определяем целевое значение
-			const targetOpacity = 0.15;
+    hidecalc() {
+        //скрытие калькулятора	
+        this.closeGrid();
+        this.closeScene();
 
-			// Создаем новый твин
-			this.currentTween = new TWEEN.Tween(this.grid.material)
-				.to({ opacity: targetOpacity }, 400)
-				.easing(TWEEN.Easing.Quadratic.InOut)
-				.onUpdate(() => {
-					//console.log(this.grid.material.opacity);
-				})
-				.onComplete(() => {
-					this.isGridVisible = true; // Меняем состояние
-				})
-				.start();
-	}
+    }
+
+    openGrid() {
+        //показать сетку
+        if (this.currentTween) {
+            this.currentTween.stop();
+        }
+
+        // Определяем целевое значение
+        const targetOpacity = 0.15;
+
+        // Создаем новый твин
+        this.currentTween = new TWEEN.Tween(this.grid.material)
+            .to({ opacity: targetOpacity }, 400)
+            .easing(TWEEN.Easing.Quadratic.InOut)
+            .onUpdate(() => {
+                //console.log(this.grid.material.opacity);
+            })
+            .onComplete(() => {
+                this.isGridVisible = true; // Меняем состояние
+            })
+            .start();
+    }
     openScene() {
-		//traverse (функция threejs) - перебирает все дочерние объекты объекта scaene 
+        //traverse (функция threejs) - перебирает все дочерние объекты объекта scaene 
         this.scene.traverse((object) => {
             if (object.name === "grid") return;
 
             if (object.material) {
                 object.visible = true;
             }
-            
+
         })
 
     }
 
-	closeGrid (){
-		   //скрыть сетку
-		   if (this.currentTween) {
-				this.currentTween.stop(); 
-			}
+    closeGrid() {
+        //скрыть сетку
+        if (this.currentTween) {
+            this.currentTween.stop();
+        }
 
-			// Определяем целевое значение
-			const targetOpacity = 0;
+        // Определяем целевое значение
+        const targetOpacity = 0;
 
-			// Создаем новый твин
-			this.currentTween = new TWEEN.Tween(this.grid.material)
-				.to({ opacity: targetOpacity }, 400)
-				.easing(TWEEN.Easing.Quadratic.InOut)
-				.onUpdate(() => {
-					//console.log(this.grid.material.opacity);
-				})
-				.onComplete(() => {
-					this.isGridVisible = false; // Меняем состояние
-				})
-				.start();
-	}
+        // Создаем новый твин
+        this.currentTween = new TWEEN.Tween(this.grid.material)
+            .to({ opacity: targetOpacity }, 400)
+            .easing(TWEEN.Easing.Quadratic.InOut)
+            .onUpdate(() => {
+                //console.log(this.grid.material.opacity);
+            })
+            .onComplete(() => {
+                this.isGridVisible = false; // Меняем состояние
+            })
+            .start();
+    }
     closeScene() {
-		//traverse (функция threejs) - перебирает все дочерние объекты объекта scene 
+        //traverse (функция threejs) - перебирает все дочерние объекты объекта scene 
         this.scene.traverse((object) => {
             if (object.name === "grid") return;
 
             if (object.material) {
                 object.visible = false;
             }
-            
+
         })
 
     }
 
 
-	
+
 }
 
 // Привет, меня можно найти по адресу @vixkosla

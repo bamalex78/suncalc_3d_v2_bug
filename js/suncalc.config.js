@@ -2,7 +2,7 @@ const AppConfig = {
     // Параметры
     initialTime: {
         year: 2025,
-        month: 5, //отсчет месяца с 0, те 0 -январь, 1 февраль и тд
+        month: 5, //отсчет месяца с 1, те 1 - январь, 2 февраль и тд
         day: 15,
         hours: 9,
         minutes: 30,
@@ -12,7 +12,7 @@ const AppConfig = {
     getInitialTime() {
         return new Date(
             this.initialTime.year,
-            this.initialTime.month,
+            this.initialTime.month - 1,
             this.initialTime.day,
             this.initialTime.hours,
             this.initialTime.minutes,
@@ -20,11 +20,21 @@ const AppConfig = {
         )
     },
 
+    getInitialUTCTime() {
+
+        const UTCDate = new Date(this.getInitialTime().getTime() - (this.timezone.offset * 60 * 60 * 1000));
+
+        return UTCDate;
+    },
+
     // Географические координаты
     location: {
         latitude: 43.12173052865416,  // Широта (Владивосток)
         longitude: 131.90492215344227, // Долгота
-		timeZoneOffset: 10, // для Владивостока UTC+10, Москва UTC+3
+    },
+
+    timezone: {
+        offset: 10 // для Владивостока UTC+10, Москва UTC+3
     },
 
     // Параметры сцены

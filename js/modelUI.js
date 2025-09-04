@@ -1,4 +1,6 @@
 window.initTime = AppConfig.getInitialTime();
+window.initUTCTime = AppConfig.getInitialUTCTime();
+window.timezoneOffset = AppConfig.timezone.offset;
 window.late = AppConfig.location.latitude;
 window.lon = AppConfig.location.longitude;
 window.sceneConfig = AppConfig.scene
@@ -48,7 +50,7 @@ let isStarted = 0;
 
 window.currentDateData = {
     _date: {
-        year: '2025',
+        year: null,
         month: null,
         day: null
     },
@@ -91,13 +93,13 @@ window.currentDateData = {
     },
 
     currentDate() {
-        return new Date(
+        return new Date(Date.UTC(
             this._date.year,
             this._date.month - 1, // Месяцы в Date начинаются с 0
             this._date.day,
             window.currentTimeData.hours,
             window.currentTimeData.minutes
-        )
+        ))
     }
 }
 
@@ -205,49 +207,22 @@ function animate() {
     updateSlider(date)
 }) */
 
-function getLocalSunTimes(date, lat, lon, timeZoneOffset) {
-    // Получаем времена в UTC
-    const timesUTC = SunCalc.getTimes(date, lat, lon);
-
-    // Вычисляем смещение локального времени в миллисекундах
-    // getTimezoneOffset() возвращает в минутах смещение локального времени от UTC, поэтому умножаем на 60000
-    const localOffsetMs = date.getTimezoneOffset() * 60000;
-    // Смещение указанное в параметре (например, +10 часов) в миллисекундах
-    const targetOffsetMs = timeZoneOffset * 60 * 60 * 1000;
-
-    // Разница смещений, чтобы поправить время с учетом TZ
-    const offsetDiffMs = targetOffsetMs + localOffsetMs;
-
-    // Конвертируем UTC время в локальное с учетом указанного смещения
-    function toLocalTime(utcDate) {
-        if (!utcDate) return null;
-        return new Date(utcDate.getTime() + offsetDiffMs);
-    }
-
-    const timesLocal = {};
-    for (const [phase, time] of Object.entries(timesUTC)) {
-        timesLocal[phase] = toLocalTime(time);
-    }
-
-    return timesLocal;
-}
-
-
 function startValues() {
-    const date = window.initTime;
+    const date = window.initUTCTime;
     const late = window.late
     const lon = window.lon
-	const timeZoneOffset = AppConfig.location.timeZoneOffset;
 
-    //const times = SunCalc.getTimes(date, late, lon);  console.log("times=",times);
-	//const timeZoneOffset = 10; // для Владивостока UTC+10
-	const times = getLocalSunTimes(date, late, lon, timeZoneOffset);  //с учетом локального времени
-	//console.log("times111=",times); //с учетом локального времени
-	//console.log("timeZoneOffset=",timeZoneOffset); 
+    const times = SunCalc.getTimes(date, late, lon)
+
+    const localDate = convertToLocalTime(date)
+    const localSunriseTime = convertToLocalTime(times.sunrise)
+
+    window.currentDateData.month = date.getUTCMonth() + 1;
+    window.currentDateData.day = date.getUTCDate();
 
     updateSlider(date);
 
-    timeSlider.value = times.sunrise.getHours() * 60 + times.sunrise.getMinutes(); 
+    timeSlider.value = localSunriseTime.getUTCHours() * 60 + localSunriseTime.getUTCMinutes();
     currentValue = Number(timeSlider.value);
     
    /*  monthSelect.value = date.getMonth() + 1; */
@@ -259,15 +234,16 @@ function startValues() {
 function updateSlider(date) {
     const late = window.late
     const lon = window.lon
-	const timeZoneOffset = AppConfig.location.timeZoneOffset;
 
-    //const times = SunCalc.getTimes(date, late, lon); 
-	const times = getLocalSunTimes(date, late, lon, timeZoneOffset); //с учетом локального времени
+    const times = SunCalc.getTimes(date, late, lon)
 	
     //границы слайдера времени
-    const min = times.sunrise.getHours() * 60 + times.sunrise.getMinutes(); //время восхода в минутах
-    const max = times.sunset.getHours() * 60 + times.sunset.getMinutes(); // время заката в минутах
-  console.log("times.sunrise.getHours()=",times.sunrise.getHours()); console.log("times.sunset.getHours()=",times.sunset.getHours());
+    const localSunriseTime = convertToLocalTime(times.sunrise)
+    const localSunsetTime = convertToLocalTime(times.sunset)
+
+    const min = localSunriseTime.getUTCHours() * 60 + localSunriseTime.getUTCMinutes();
+    const max = localSunsetTime.getUTCHours() * 60 + localSunsetTime.getUTCMinutes();
+
     if (min > timeSlider.value || timeSlider.value > max) {
         timeSlider.value = 12.0 * 60;
         transferSliderValues();
@@ -295,9 +271,27 @@ function transferSliderValues() {
     const currentTime = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
     timeDisplay.textContent = currentTime;
 
+    const localDate = new Date(window.initUTCTime);
+    localDate.setUTCHours(hours);
+    localDate.setUTCMinutes(minutes);
+
+    const UTCDate = convertToUTCTime(localDate)
+
     // Изменяем значение
-    window.currentTimeData.hours = hours;
-    window.currentTimeData.minutes = minutes;
+    window.currentTimeData.hours = UTCDate.getUTCHours();
+    window.currentTimeData.minutes = UTCDate.getUTCMinutes();
+}
+
+function convertToUTCTime(localDate) {
+    // Конвертируем локальное время в UTC
+    const UTCTime = new Date(localDate.getTime() - window.timezoneOffset * 60 * 60 * 1000);
+    return UTCTime;
+}
+
+function convertToLocalTime(UTCDate) {
+    // Конвертируем UTC время в локальное
+    const localTime = new Date(UTCDate.getTime() + window.timezoneOffset * 60 * 60 * 1000);
+    return localTime;
 }
 
 
